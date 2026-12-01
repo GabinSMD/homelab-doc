@@ -242,6 +242,16 @@
     "href": "/services/n8n/"
   },
   {
+    "id": "hermes",
+    "name": "Hermes Agent",
+    "role": "Agent IA par messagerie, lecture seule, mémoire OKF partagée (essai)",
+    "hosts": [
+      "galahad"
+    ],
+    "status": "test",
+    "href": "/services/hermes/"
+  },
+  {
     "id": "beszel",
     "name": "Beszel",
     "role": "Ancienne supervision, remplacée par Pulse",
