@@ -30,7 +30,7 @@ Hermes connaît le homelab par la **mémoire de travail de Claude Code**, des ce
 Pourquoi ce format plutôt qu'un export maison :
 
 - **Aucun outil n'est captif** : n'importe quel agent, et n'importe quel humain, lit le même dossier.
-- **Le format dit ce qui est périmé** : `status: deprecated` et `superseded_by` marquent un service retiré (Beszel, Firefly, Sucre…) sans effacer l'historique.
+- **Le format dit ce qui est périmé** : `status: deprecated` et `superseded_by` marquent un service retiré ou un chantier abandonné sans effacer l'historique.
 - **Le format dit qui a écrit et qui a vérifié** : `generated` et `verified` distinguent ce que l'agent a noté de ce qu'un humain a confirmé. Aujourd'hui tout est « non vérifié », et c'est la vérité.
 
 ### Le circuit
