@@ -76,7 +76,12 @@ pas la même paire que celle de la veille), et état des incidents ouverts dans
 `/var/lib/notif`.
 
 Variables utiles : `NOTIF_DRY_RUN=1` (affiche le JSON, aucun envoi), `NOTIF_TOPIC`
-(défaut `homelab`), `NOTIF_URL`, `NOTIF_STATE_DIR`.
+(défaut `homelab`), `NOTIF_URL` (défaut `https://ntfy.home.gabin-simond.fr`, le ntfy du
+point d'entrée, LXC 104), `NOTIF_STATE_DIR`.
+
+Depuis le 2026-12-07, tous les émetteurs publient sur ce serveur-là, y compris ceux de
+penny : une alerte « penny ne répond plus » n'a plus à traverser penny. Le ntfy de penny
+est retiré depuis le 2026-12-10 — voir [ntfy](../services/ntfy.md).
 
 **Codes de sortie** : 0 livré, 2 usage, 3 livré par le repli, 4 non livré (l'incident
 reste ouvert, la résolution partira plus tard).
@@ -126,7 +131,7 @@ volontairement **séparés** :
 
 ```mermaid
 flowchart LR
-    N[notif] -->|ntfy répond| T[ntfy self-hosté]
+    N[notif] -->|ntfy répond| T[ntfy self-hosté<br/>LXC 104 entree]
     N -->|ntfy injoignable| R[check healthchecks « repli »<br/>/fail avec le message]
     R --> S[ntfy.sh public<br/>🆘 homelab · circuit d'alerte en panne]
     M[homelab_monitor.sh<br/>ping chaque minute] --> D[check « dead-man »]

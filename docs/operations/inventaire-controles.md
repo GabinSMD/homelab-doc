@@ -14,6 +14,14 @@ homelab n'a jamais été une sonde qui ment, c'est l'absence de sonde.
 > cascade de suppression, et **corrige trois affirmations** de la révision 1
 > (R-01, R-13, §2.2). Trois risques ajoutés : R-16 à R-18.
 
+> **Note du 2026-12-10 — ntfy a quitté penny.** Cet inventaire décrit l'état au
+> 2026-10-01, quand ntfy tournait sur penny et que les sondes publiaient sur
+> `http://127.0.0.1:8090`. Depuis le 2026-12-07, tous les émetteurs publient sur le ntfy
+> du point d'entrée (LXC 104 sur galahad), toujours sous `https://ntfy.home.gabin-simond.fr`,
+> et le ntfy de penny est retiré depuis le 2026-12-10 — voir [ntfy](../services/ntfy.md).
+> Les constats qui en dépendent (§1.3, R-01, R-07) sont gardés tels quels comme
+> photographie de l'époque ; leur statut actuel n'a pas été réinstruit ici.
+
 ---
 
 ## 0. Méthode, preuves et limites
@@ -181,6 +189,9 @@ L'évaluation est correctement **déportée** : la règle `Penny — silence Lok
 (host down ?)` tourne sur lancelot, pas sur penny. Mais les deux derniers sauts
 avant la sortie — Traefik et ntfy — sont **sur penny**. Quand penny tombe, l'alerte
 qui annonce que penny est tombé ne peut pas sortir.
+
+*Depuis le 2026-12-07, ces deux sauts sont sur le LXC 104 (point d'entrée, galahad) :
+la chaîne ci-dessus ne traverse plus penny.*
 
 Ce n'est pas théorique. Le 2026-09-21 :
 

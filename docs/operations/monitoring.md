@@ -4,7 +4,7 @@
 
 ```mermaid
 graph TD
-    Script[homelab_monitor.sh<br/>cron 1min] -->|push| Ntfy[ntfy auto-hébergé<br/>penny, sujet homelab]
+    Script[homelab_monitor.sh<br/>cron 1min] -->|push| Ntfy[ntfy auto-hébergé<br/>LXC 104 entree, sujet homelab]
     Pulse[Pulse<br/>LXC 106 galahad] -->|API Proxmox + agents| Hosts[penny, galahad, lancelot]
     DD[digest-drift-check<br/>timer mensuel] -->|compare digests| Docker[Images Docker]
     
@@ -203,11 +203,16 @@ Le script utilisé des fichiers d'état dans `/var/lib/homelab_monitor/` :
 ### Configuration
 
 ```bash
-NTFY_TOPIC="homelab"                 # sujet du ntfy auto-hébergé (accès par jeton)
-NTFY_SERVER="http://127.0.0.1:8090"  # ntfy sur penny ; ntfy.sh public abandonné en juin 2026
+NOTIF_BIN="/usr/local/bin/notif"                   # envoi par l'outil commun notif
+NOTIF_URL="https://ntfy.home.gabin-simond.fr"      # ntfy du point d'entrée (LXC 104)
 TEMP_WARN=70                      # Seuil warning °C
 TEMP_CRIT=80                      # Seuil critique °C
 ```
+
+Le sujet reste `homelab` (défaut de `notif`). Jusqu'au 2026-12-07, le moniteur visait le
+ntfy local de penny, `http://127.0.0.1:8090` : il mourait avec penny. Depuis, l'envoi
+passe par le DNS et le Traefik du [point d'entrée](../architecture/reseau.mdx#le-point-dentrée-lxc-104) ;
+s'il échoue, `notif` bascule sur son [repli](notifications.md#le-canal-de-secours).
 
 ## Services de monitoring
 
@@ -235,7 +240,7 @@ LXC 104 (Project Zomboid, détruite le 2026-11-01).
 | `ci-health-check` | toutes les 30 min | Témoin sur l'état de la CI des dépôts homelab — voir [ci-runner](../services/ci-runner.md) |
 | `outillage-health-check` | toutes les 30 min | Disponibilité de l'outillage (Pulse, Grafana, PBS, Dozzle…) |
 | `apt-listbugs` | horaire (:20) | Nettoie les préférences apt-listbugs qui bloquaient unattended-upgrades |
-| `funnel-public-check` | horaire | Le chemin **public** de ntfy est-il joignable ? — voir [ntfy](../services/ntfy.md) |
+| `funnel-public-check` | horaire | Le chemin **public** de ntfy (Funnel du LXC 104, `entree.tail8850a4.ts.net`) est-il joignable ? — voir [ntfy](../services/ntfy.md) |
 | `mirror-drift-check` | horaire | Le miroir Forgejo → GitHub prend-il du retard ? — voir [dérive de configuration](derive-configuration.md) |
 | `control-drift-check` | toutes les 6 h (00:00) | Vérifie que les contrôles homelab sont réellement en place sur les 3 hôtes |
 | `guardrail-liveness` | toutes les 6 h (00:30) | Vérifie que chaque garde-fou a parlé récemment (un garde-fou muet ne se distingue pas d'un garde-fou content) |
