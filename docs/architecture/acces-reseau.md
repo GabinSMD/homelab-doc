@@ -101,7 +101,8 @@ répond au ping.
 
 | Nom Tailscale | IP | Ce que c'est |
 |---|---|---|
-| `penny` | `100.97.239.90` | Serveur principal, **resolveur DNS n°1**, annonce `192.168.1.28/32`, porte le Funnel |
+| `penny` | `100.97.239.90` | Serveur principal, **resolveur DNS n°1**, annonce `192.168.1.28/32` |
+| `entree` | `100.81.86.110` | LXC 104, le [point d'entrée](reseau.mdx#le-point-dentrée-lxc-104) — porte le Funnel de ntfy depuis le 2026-12-10 |
 | `guardian` | `100.74.145.26` | LXC 100 `dns-failover` — **resolveur DNS n°2** |
 | `galahad` / `lancelot` | `100.98.58.121` / `100.69.6.13` | Les deux nœuds Proxmox (Tailscale SSH) |
 | `waterline` | `100.93.179.106` | Serveur de test du mod Waterline (LXC 107) |
@@ -112,18 +113,26 @@ répond au ping.
 ## Chemin 3 — le Funnel, seule porte publique
 
 ```
-https://penny.tail8850a4.ts.net  →  proxy  →  127.0.0.1:8090  (ntfy)
+https://entree.tail8850a4.ts.net  →  proxy  →  127.0.0.1:8090 du LXC 104  (ntfy)
 ```
 
 Un unique service est exposé **publiquement**, sans passer par le tailnet ni par
-Authelia : **ntfy**, parce que les notifications push iOS exigent une URL
-publique. Rien d'autre ne sort par là.
+Authelia : **[ntfy](../services/ntfy.md)**, parce que les notifications push iOS
+exigent une URL publique. Rien d'autre ne sort par là.
+
+Depuis le 2026-12-10, ce Funnel est porté par le LXC 104 `entree` (le point d'entrée,
+sur galahad), pour que les alertes survivent à la mort de penny. Le Funnel de penny,
+`https://penny.tail8850a4.ts.net`, est coupé et ne répond plus.
 
 :::note[Contrainte de port]
 `tailscaled` tient le `:443` de l'interface Tailscale tant que `serve` ou
-`funnel` est actif. Traefik n'écoute donc **que** sur `192.168.1.28:443` et
-`127.0.0.1:443`, jamais sur `100.97.239.90:443` — et c'est pour cette raison
-que le chemin 2 passe par la route `/32` et pas par un `tailscale serve`.
+`funnel` est actif. Sur le LXC 104, Traefik n'écoute donc **que** sur
+`192.168.1.40:443` et `127.0.0.1:443`, jamais sur `100.81.86.110:443`.
+
+Penny a vécu la même contrainte tant qu'elle portait le Funnel : son Traefik n'écoute
+que sur `192.168.1.28:443` et `127.0.0.1:443`, jamais sur `100.97.239.90:443` — et
+c'est pour cette raison que le chemin 2 passe par la route `/32` et pas par un
+`tailscale serve`.
 :::
 
 ## Ce qui n'est joignable par aucun de ces chemins

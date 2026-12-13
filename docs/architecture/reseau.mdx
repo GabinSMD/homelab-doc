@@ -112,7 +112,7 @@ Un nœud Tailscale qui est **lui-même sur le LAN 192.168.1.0/24** (cas vécu av
 :::
 
 :::danger[Ne PAS renvoyer les clients Tailscale vers l'IP Tailscale de penny]
-Tentation naturelle : `client=100.64.0.0/10 → 100.97.239.90` (l'IP Tailscale). **Ça casse en TLS** : `SSL_ERROR_INTERNAL_ERROR_ALERT` (alert 80). Raison : l'IP Tailscale:443 de penny est tenue par le **Funnel Tailscale (→ ntfy `127.0.0.1:8090`)**, qui n'a de cert que pour `penny.tail*.ts.net` — pas pour `home.*`. Traefik ne bind QUE `192.168.1.28` + `127.0.0.1` (le Funnel squatte l'IP Tailscale:443, cf mémoire `traefik-tailscale-443-conflict`). Un SNI `home.*` arrivant sur l'IP Tailscale n'a donc aucun cert → abort handshake. Ce piège a été actif jusqu'au **2026-06-25** (corrigé via route subnet + rewrite → IP LAN).
+Tentation naturelle : `client=100.64.0.0/10 → 100.97.239.90` (l'IP Tailscale). **Ça casse en TLS** : `SSL_ERROR_INTERNAL_ERROR_ALERT` (alert 80). Raison : l'IP Tailscale:443 de penny est tenue par le **Funnel Tailscale (→ ntfy `127.0.0.1:8090`)**, qui n'a de cert que pour `penny.tail*.ts.net` — pas pour `home.*`. Traefik ne bind QUE `192.168.1.28` + `127.0.0.1` (le Funnel squatte l'IP Tailscale:443, cf mémoire `traefik-tailscale-443-conflict`). Un SNI `home.*` arrivant sur l'IP Tailscale n'a donc aucun cert → abort handshake. Ce piège a été actif jusqu'au **2026-06-25** (corrigé via route subnet + rewrite → IP LAN). Depuis le **2026-12-10**, le Funnel de penny est coupé (ntfy vit sur le [point d'entrée](#le-point-dentrée-lxc-104)) ; le Traefik de penny garde ses binds explicites et la règle ci-dessus reste valable.
 :::
 
 :::danger[Ne pas utiliser les DNS Rewrites statiques]
@@ -310,15 +310,16 @@ Mis en service le 2026-11-23. Avant, tout passait par le Traefik de penny : une 
 
 ```mermaid
 graph LR
-    C[Client LAN ou Tailscale] -->|HTTPS| E[entree — LXC 104<br/>Traefik + Authelia + CrowdSec]
+    C[Client LAN ou Tailscale] -->|HTTPS| E[entree — LXC 104<br/>Traefik + Authelia + CrowdSec + ntfy]
     E -->|HTTP direct| N[Services des nœuds<br/>Vaultwarden, Pulse, Grafana, n8n, PBS, Proxmox, IPTV]
     E -->|passthrough TLS + PROXY protocol| P[Traefik de penny]
-    P --> S[Services de penny<br/>Forgejo, Outline, Homepage, ntfy, outils]
+    P --> S[Services de penny<br/>Forgejo, Outline, Homepage, outils]
     P -.->|forwardAuth| E
 ```
 
 - **Services des nœuds** : servis directement par l'entrée. Ils restent joignables penny éteinte.
 - **Services de penny** : l'entrée transmet la connexion chiffrée telle quelle au Traefik de penny, choisi par le nom demandé (SNI). Penny garde son certificat et ses routes Docker. Le **PROXY protocol** lui transmet la vraie IP du client, sans quoi son CrowdSec verrait tout venir de l'entrée.
+- **ntfy** vit sur l'entrée depuis le 2026-12-07 (celui de penny est retiré le 2026-12-10) : les alertes partent même penny éteinte. Le LXC 104 porte aussi le Funnel Tailscale `https://entree.tail8850a4.ts.net` pour le téléphone — voir [ntfy](../services/ntfy.md).
 - **Authelia** vit sur l'entrée. Le Traefik de penny l'interroge à distance pour ses propres services, et relaie `auth.home` vers elle pour un client qui arriverait encore sur penny avec une vieille réponse DNS en cache.
 - **Ajouter un service sur penny** : l'ajouter aussi à la liste des noms transmis par l'entrée, sinon il répond 404.
 - **Sauvegarde** de l'entrée en mode *suspend* (gel de quelques secondes) et non *stop* : un arrêt nocturne couperait l'accès à tout.

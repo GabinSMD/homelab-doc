@@ -5,40 +5,68 @@ Grafana, les webhooks PVE et PBS, les sondes de fraîcheur. C'est l'unique canal
 
 | | |
 |---|---|
-| Image | `binwiederhier/ntfy:latest` |
-| URL interne | `ntfy.home.gabin-simond.fr` |
-| URL publique | `https://penny.tail8850a4.ts.net` (Tailscale Funnel) |
-| Écoute | `127.0.0.1:8090` uniquement |
-| Config | `/mnt/ssd/config/ntfy/server.yml` |
+| Image | `binwiederhier/ntfy:latest` (épinglée par digest) |
+| Emplacement | LXC 104 `entree` sur galahad (`192.168.1.40`) — le [point d'entrée](../architecture/reseau.mdx#le-point-dentrée-lxc-104), avec Traefik, Authelia et CrowdSec |
+| URL interne | `https://ntfy.home.gabin-simond.fr` — servie directement par le Traefik du LXC 104 (routeur `ntfy@file`) |
+| URL publique | `https://entree.tail8850a4.ts.net` (Tailscale Funnel du LXC 104) |
+| Écoute | `127.0.0.1:8090` du LXC 104 uniquement |
+| Config | `entree/ntfy/server.yml` et `entree/docker-compose.yml` dans `homelab-config` ; routeur Traefik dans `entree/traefik/dynamic/ntfy.yml` |
+| Santé | `https://ntfy.home.gabin-simond.fr/v1/health` — c'est ce qu'interroge la pastille de Homepage |
 | Topic | `homelab`, `auth-default-access: deny-all`, jeton obligatoire |
+
+## Pourquoi sur le point d'entrée, et plus sur penny
+
+Le serveur ntfy a longtemps tourné sur penny, le Raspberry Pi. Or penny
+est justement l'une des machines dont la mort doit être annoncée : une alerte « penny
+ne répond plus » ne pouvait pas passer par un serveur qui tournait sur penny. C'est
+l'objet de l'issue #288 de `homelab-config` (fermée le 2026-12-10), éprouvé par le test
+« penny éteinte » du 2026-12-06.
+
+- **Le 2026-11-24**, un second serveur ntfy est monté sur le point d'entrée.
+- **Depuis le 2026-12-07**, tous les émetteurs publient sur le ntfy du LXC 104. L'URL
+  interne n'a pas changé ; c'est le Traefik du LXC 104 qui la sert directement.
+- **Depuis le 2026-12-10**, le ntfy de penny est **retiré** : conteneur supprimé,
+  `ntfy/server.yml` supprimé du dépôt, Funnel Tailscale de penny coupé. L'ancienne URL
+  publique `https://penny.tail8850a4.ts.net` ne répond plus.
+
+Les comptes, jetons et droits (`user.db`) ont été recopiés depuis penny : les jetons
+des émetteurs et de l'application n'ont pas changé.
 
 ## Pourquoi deux URL
 
 C'est le seul service **publiquement** exposé du homelab, et c'est une contrainte,
 pas un choix : **les notifications push iOS exigent une URL publique.** Le Funnel
-Tailscale sert exactement ça, et rien d'autre ne passe par là.
+Tailscale du LXC 104 sert exactement ça, et rien d'autre ne passe par là. Il relaie
+vers `127.0.0.1:8090` du LXC.
 
 :::danger[`base-url` doit égaler le « Default Server » de l'app]
-Si les deux diffèrent, l'app iOS s'abonne à un serveur et reçoit des messages
-signés d'un autre : les notifications n'arrivent jamais, sans erreur visible.
-Le Funnel refuse par ailleurs tout domaine personnel — c'est `penny.ts.net` ou
-rien.
+`base-url` vaut `https://entree.tail8850a4.ts.net`. Si le « Default Server » de l'app
+iOS en diffère, l'app s'abonne à un serveur et reçoit des messages signés d'un autre :
+les notifications n'arrivent jamais, sans erreur visible. Un téléphone resté sur
+l'ancienne URL de penny ne reçoit donc plus rien. Le Funnel refuse par ailleurs tout
+domaine personnel — c'est un nom en `.ts.net` ou rien.
 :::
 
 ## Pour un script qui doit notifier
 
-Toujours `127.0.0.1:8090`, jamais le nom de domaine :
+Passer par l'outil commun [`notif`](../operations/notifications.md#loutil-notif) : il
+connaît l'URL, le jeton, le format et le repli. Son URL par défaut, comme celle de
+`homelab_monitor.sh`, est `https://ntfy.home.gabin-simond.fr`. Pour un essai à la
+main :
 
 ```bash
 curl -s -H "Authorization: Bearer $NTFY_TOKEN" \
      -H "Title: Sujet" -H "Priority: high" -H "Tags: warning" \
      -d "Le corps du message" \
-     http://127.0.0.1:8090/homelab
+     https://ntfy.home.gabin-simond.fr/homelab-essai
 ```
 
-L'adresse locale évite trois dépendances d'un coup : la résolution DNS AdGuard,
-Traefik, et le certificat TLS. Une alerte doit pouvoir partir **pendant** la panne
-qu'elle signale.
+Avant le 2026-12-07, la règle était « toujours `127.0.0.1:8090`, jamais le nom de
+domaine », pour qu'une alerte de penny ne dépende ni d'AdGuard, ni de Traefik, ni du
+certificat. Cette adresse locale n'existe plus sur penny : les émetteurs dépendent
+désormais de la résolution DNS et du Traefik du point d'entrée. Si ntfy est
+injoignable, `notif` bascule sur le
+[canal de secours](../operations/notifications.md#le-canal-de-secours).
 
 :::warning[Les en-têtes sont en latin-1 strict]
 `Title`, `Tags` et `Priority` passent par des en-têtes HTTP. Un caractère
@@ -54,14 +82,15 @@ permet de compter par titre plutôt que de deviner.
 
 ```bash
 curl -s -H "Authorization: Bearer $NTFY_TOKEN" \
-     "http://127.0.0.1:8090/homelab/json?poll=1&since=24h" \
+     "https://ntfy.home.gabin-simond.fr/homelab/json?poll=1&since=24h" \
   | jq -r '.title' | sort | uniq -c | sort -rn
 ```
 
-Sans jeton sous la main, la base de cache donne la même chose :
+Sans jeton sous la main, la base de cache donne la même chose, **dans le LXC 104**
+(depuis galahad : `pct enter 104`) :
 
 ```bash
-cp /mnt/ssd/docker/volumes/config_ntfy-data/_data/cache.db /tmp/c.db
+docker cp ntfy:/var/lib/ntfy/cache.db /tmp/c.db
 sqlite3 /tmp/c.db "SELECT count(*) n, title FROM messages GROUP BY title ORDER BY n DESC;"
 ```
 
@@ -71,21 +100,27 @@ orpheline produisait **60 % du trafic du topic** — voir
 
 ## Le point aveugle
 
-ntfy tourne **dans le stack qu'il surveille**. Quand le stack tombe, la livraison
-tombe avec lui : 57 minutes de silence le 2026-08-06. Le contournement est un
-basculement vers Healthchecks (`/fail`) quand la livraison locale échoue — un
-canal qui ne partage pas le destin de ce qu'il annonce.
+Tant qu'il vivait sur penny, ntfy tournait **dans le stack qu'il surveillait**. Quand
+ce stack tombait, la livraison tombait avec lui : 57 minutes de silence le 2026-08-06.
+
+Depuis son déménagement sur le point d'entrée, la mort de penny ne coupe plus le canal.
+Le point aveugle s'est **déplacé**, il n'a pas disparu : si le LXC 104 ou galahad
+tombe, ntfy tombe avec eux. Le filet reste le même — un basculement vers Healthchecks
+(`/fail`) quand la livraison échoue, un canal qui ne partage pas le destin de ce qu'il
+annonce.
 
 ## Surveiller le chemin public (`funnel-public-check`)
 
 Timer horaire sur penny depuis le **2026-09-21**. Il ferme un angle mort qui s'était
-ouvert trois fois pour trois causes différentes.
+ouvert trois fois pour trois causes différentes. Depuis le 2026-12-10, il vérifie le
+Funnel du point d'entrée, `entree.tail8850a4.ts.net` (avant : celui de penny), et
+signale une panne par l'incident `funnel-ntfy`, machine `entree`.
 
 L'iPhone reçoit ses notifications **en deux temps** :
 
 1. ntfy publie une demande de réveil vers `ntfy.sh` — **en sortant**. Ne passe pas par le
    Funnel, marche même si l'ingress est mort.
-2. le téléphone vient **chercher** le contenu sur `https://penny.<tailnet>.ts.net`, donc
+2. le téléphone vient **chercher** le contenu sur `https://entree.<tailnet>.ts.net`, donc
    par l'anycast public de Tailscale.
 
 Quand l'étape 2 casse, l'utilisateur voit « New message » sans contenu — le symptôme
@@ -104,8 +139,8 @@ notifiée : elle dégrade sans empêcher, et le bruit quotidien est ce qui tue u
 d'alerte.
 
 **Il faut résoudre par un résolveur public** (`1.1.1.1` par défaut). En local, MagicDNS
-rend l'adresse du tailnet et on mesurerait le chemin interne — qui marche toujours. Deux
-diagnostics ont déjà été invalidés par cette erreur.
+rend l'adresse du tailnet du LXC 104 et on mesurerait le chemin interne — qui marche
+toujours. Deux diagnostics ont déjà été invalidés par cette erreur.
 
 ### Ce qu'est une réponse saine
 
@@ -120,3 +155,15 @@ Elle reste utile pour deux raisons — la bannière seule est déjà un signal (
 désormais ce qu'elle veut dire), et le journal donne la cause immédiatement au lieu d'une
 heure d'enquête.
 :::
+
+### Quand l'incident `funnel-ntfy` sonne
+
+Le remède de première intention est de **redémarrer `tailscaled` dans le LXC 104** :
+
+```bash
+pct enter 104                     # depuis galahad
+systemctl restart tailscaled
+```
+
+Si le nom ne se résout plus du tout depuis Internet, c'est la panne DNS déjà vue chez
+Tailscale : voir [ntfy iOS n'affiche que « New message »](../operations/incidents-recurrents.md#ntfy-new-message).

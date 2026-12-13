@@ -126,7 +126,7 @@
     "name": "ntfy",
     "role": "Notifications et alertes",
     "hosts": [
-      "penny"
+      "galahad"
     ],
     "href": "/services/ntfy/",
     "status": "active"

@@ -162,6 +162,10 @@ canal d'alerte du homelab. Rien ne l'a signalé, parce qu'un jeton **inutilisé*
 pas de bruit — le miroir exact de ce que surveille `guardrail-liveness`, qui ne sait
 repérer que ce qui se tait alors qu'il devrait parler.
 
+Ces commandes se lancent dans le LXC 104 (`pct enter 104` depuis galahad) : ntfy y vit
+depuis le 2026-12-07, et sa base de comptes `user.db` y a été recopiée telle quelle
+depuis penny, dont le ntfy est retiré depuis le 2026-12-10.
+
 ```bash
 docker exec ntfy ntfy token list fish     # constater
 docker exec ntfy ntfy user del fish       # après avoir verifie que rien ne l'utilise

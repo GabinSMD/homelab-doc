@@ -715,39 +715,48 @@ ntfy rend 401/403 **sans ecrire une seule ligne** au niveau `info`. Verifie le
 « aucun refus dans les logs, donc l'app n'est pas rejetee » est une inference
 invalide — c'est l'erreur commise ce jour-la.
 
-Pour voir quoi que ce soit, ajouter temporairement dans `ntfy/server.yml` :
+Pour voir quoi que ce soit, ajouter temporairement dans `entree/ntfy/server.yml`
+(le serveur vit sur le LXC 104 depuis le 2026-12-07) :
 
 ```yaml
 log-level: debug
 ```
 
-puis `docker restart ntfy`. **Et le retirer apres** : ce fichier est versionne.
+puis `docker restart ntfy` dans le LXC 104. **Et le retirer apres** : ce fichier est versionne.
 :::
 
 ### Isoler en trois mesures
+
+Depuis le 2026-12-10, l'URL publique est celle du Funnel du point d'entree,
+`entree.tail8850a4.ts.net` ; celle de penny ne repond plus.
 
 ```bash
 TOKEN=$( . /run/homelab/.env; printf '%s' "$NTFY_PHONE_TOKEN" )
 
 # 1. Le serveur repond-il sur l'URL PUBLIQUE, avec le jeton ?
 curl -sS -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" \
-  'https://penny.tail8850a4.ts.net/homelab/json?poll=1&since=1h'      # attendu 200
+  'https://entree.tail8850a4.ts.net/homelab/json?poll=1&since=1h'     # attendu 200
 
 # 2. Et sans jeton ? (doit refuser)
 curl -sS -o /dev/null -w '%{http_code}\n' \
-  'https://penny.tail8850a4.ts.net/homelab/json?poll=1'               # attendu 403
+  'https://entree.tail8850a4.ts.net/homelab/json?poll=1'              # attendu 403
 
-# 3. Depuis un membre du tailnet AUTRE que penny — c'est la situation du
-#    telephone sous VPN, et penny resout differemment de ses pairs.
+# 3. Depuis un membre du tailnet AUTRE que le LXC 104 — c'est la situation du
+#    telephone sous VPN, et la machine qui porte le Funnel resout
+#    differemment de ses pairs.
 ssh galahad "curl -sS -o /dev/null -w '%{http_code}\n' \
   -H 'Authorization: Bearer $TOKEN' \
-  'https://penny.tail8850a4.ts.net/homelab/json?poll=1'"              # attendu 200
+  'https://entree.tail8850a4.ts.net/homelab/json?poll=1'"             # attendu 200
 ```
 
 Les trois au vert ⇒ le serveur est hors de cause, le probleme est dans
 l'identifiant que porte l'application.
 
 ### La cause du 2026-09-04 : un serveur autoritaire sur trois repond faux
+
+*Recit date : a l'epoque, ntfy et son Funnel etaient sur penny
+(`penny.tail8850a4.ts.net`). Depuis le 2026-12-10, ils sont sur le LXC 104
+(`entree.tail8850a4.ts.net`) ; le mecanisme decrit reste le meme.*
 
 :::danger[Trois diagnostics successifs, dont deux faux — la progression compte plus que la conclusion]
 **1. « L'identifiant de l'app est perime. »** La rotation du 01/09 avait
@@ -896,7 +905,7 @@ mauvais moment peut remettre un NXDOMAIN en cache negatif. Si le symptome
 revient, c'est lui :
 
 ```bash
-dig @ns1.dnsimple.com penny.<tailnet>.ts.net A
+dig @ns1.dnsimple.com entree.<tailnet>.ts.net A
 ```
 :::
 
@@ -921,9 +930,14 @@ laquelle le symptome est apparu.
 ### Remede de fond
 
 Republier le nom cote Tailscale : verifier dans la console d'administration que
-Funnel est autorise pour le tailnet et que penny le porte toujours. Si tout y
-est conforme, c'est un ticket Tailscale — avec les elements ci-dessus, dont le
-certificat du 2026-08-09 qui prouve que le nom etait publie.
+Funnel est autorise pour le tailnet et que le LXC 104 (`entree`) le porte toujours
+(c'etait penny jusqu'au 2026-12-10). Si tout y est conforme, c'est un ticket
+Tailscale — avec les elements ci-dessus, dont le certificat du 2026-08-09 qui prouve
+que le nom etait publie.
+
+Autre cas : le nom resout bien mais le Funnel ne repond plus (incident `funnel-ntfy`
+de `funnel-public-check`, machine `entree`). Le remede de premiere intention est alors
+de redemarrer `tailscaled` dans le LXC 104.
 
 Independamment, l'identifiant de l'app doit etre le bon : le jeton
 `NTFY_PHONE_TOKEN` (lecture seule) ou l'utilisateur `phone` avec
@@ -934,7 +948,7 @@ Puis controler que l'app est bien venue chercher : le dernier acces du jeton
 doit avancer.
 
 ```bash
-docker exec ntfy ntfy token list | grep -A1 'user phone'
+docker exec ntfy ntfy token list | grep -A1 'user phone'   # dans le LXC 104
 ```
 
 ---
