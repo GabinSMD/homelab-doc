@@ -6,12 +6,23 @@ seulement.
 
 | | |
 |---|---|
+| Hôte | LXC 105 `forge`, lancelot, `192.168.1.42` (Docker, port 3001) |
 | Image | `outlinewiki/outline:latest` |
-| URL | `wiki.home.gabin-simond.fr` |
+| URL | `wiki.home.gabin-simond.fr`, servie par le Traefik du [point d'entrée](../architecture/reseau.mdx#le-point-dentrée-lxc-104) |
 | Auth | OIDC Authelia |
 | Base | `postgres:16-alpine` + `redis:7-alpine`, réseau `outline` isolé |
-| Stockage fichiers | local, `/mnt/ssd/outline/data` |
+| Stockage fichiers | local, `/opt/forge/outline/data` (base : `/opt/forge/outline/db`) |
 | Limite mémoire | 512 Mo |
+| Sauvegarde | job PBS `backup-lancelot-daily`, 02:30, mode *stop* |
+
+:::info[Sur le LXC 105 depuis le 2026-12-13]
+Outline, sa base Postgres et son Redis tournaient sur penny (le Raspberry Pi)
+jusqu'au 2026-12-13. Ils vivent désormais avec [Forgejo](forgejo.md) dans le
+LXC 105 `forge` sur lancelot. Le point d'entrée (LXC 104) sert `wiki.home`
+directement ; le pare-feu Proxmox du LXC 105 n'ouvre le port 3001 qu'à
+l'entrée (`192.168.1.40`). Les anciennes données de penny sont gardées jusqu'au
+2027-01-13.
+:::
 
 ## Surveiller la mémoire
 

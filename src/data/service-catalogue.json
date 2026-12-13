@@ -86,7 +86,7 @@
     "name": "Forgejo",
     "role": "Forge Git et gestion des dépôts",
     "hosts": [
-      "penny"
+      "lancelot"
     ],
     "href": "/services/forgejo/",
     "status": "active"
@@ -136,7 +136,7 @@
     "name": "Outline",
     "role": "Rédaction de la documentation",
     "hosts": [
-      "penny"
+      "lancelot"
     ],
     "href": "/services/outline/",
     "status": "active"

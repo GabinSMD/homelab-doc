@@ -17,6 +17,7 @@ Grafana + Loki ne sont **pas** sur penny — ils tournent dans le LXC `logs` sur
 Vaultwarden est **migre** sur LXC 102 `vault` (galahad, 192.168.1.32). Voir [la fiche Vaultwarden](vaultwarden.md).
 Tailscale tourne **sur l'host** (pas en container) — SSH natif activé.
 ntfy n'est **plus** sur penny : il vit sur le LXC 104 `entree` (point d'entrée, galahad) depuis le 2026-12-07, et celui de penny est retiré depuis le 2026-12-10. Voir [la fiche ntfy](ntfy.md). Les listes de volumes et de montages ci-dessous ne le mentionnent donc plus.
+Forgejo et Outline (avec `outline-db` et `outline-redis`) ne sont **plus** sur penny depuis le 2026-12-13 : ils tournent dans le LXC 105 `forge` sur lancelot (`192.168.1.42`), déployé dans `/opt/forge` depuis `forge/docker-compose.yml` du dépôt de config, et le point d'entrée les sert directement. Voir [Forgejo](forgejo.md) et [Outline](outline.md).
 
 ### Exposés derrière Traefik
 
@@ -26,8 +27,6 @@ ntfy n'est **plus** sur penny : il vit sur le LXC 104 `entree` (point d'entrée,
 | **[Authelia](authelia.md)** | `authelia/authelia:latest` | `auth.home…` | penny | proxy |
 | **[AdGuard Home](adguard.md)** | `adguard/adguardhome:latest` | `dns.home…` | penny (host net) | host |
 | **[Homepage](homepage.md)** | `ghcr.io/gethomepage/homepage:latest` | `home.gabin-simond.fr` | penny | proxy, socket |
-| **[Forgejo](forgejo.md)** | `codeberg.org/forgejo/forgejo:13-rootless` | `git.home…` | penny | proxy |
-| **[Outline](outline.md)** | `outlinewiki/outline:latest` | `wiki.home…` | penny | outline, proxy |
 | **[Dozzle](boite-a-outils.md)** | `amir20/dozzle:latest` | `dozzle.home…` | penny | proxy, socket |
 | **[CyberChef](boite-a-outils.md)** | `ghcr.io/gchq/cyberchef:latest` | `cyberchef.home…` | penny | proxy |
 | **[Stirling PDF](boite-a-outils.md)** | `ghcr.io/stirling-tools/s-pdf:latest-ultra-lite` | `pdf.home…` | penny | proxy |
@@ -41,7 +40,6 @@ ntfy n'est **plus** sur penny : il vit sur le LXC 104 `entree` (point d'entrée,
 | **[CrowdSec](crowdsec.md)** | `crowdsecurity/crowdsec:latest` | Détection + bouncer Traefik |
 | **[loki-replica](alloy-loki-ha.md)** | `grafana/loki:latest` | Réplica du Loki de la LXC 101 — survit à la perte de lancelot |
 | **[status](boite-a-outils.md)** | `busybox:1.38` | Page d'état statique |
-| **outline-db** / **outline-redis** | `postgres:16-alpine` / `redis:7-alpine` | Base et cache d'Outline |
 
 ### Sur l'hôte penny, hors Docker
 
@@ -60,6 +58,8 @@ ntfy n'est **plus** sur penny : il vit sur le LXC 104 `entree` (point d'entrée,
 | **[Grafana](grafana.md)** | `logs.home…` | LXC 101 `logs` / lancelot |
 | **[Vaultwarden](vaultwarden.md)** | `vault.home…` | LXC 102 `vault` / galahad |
 | **[PBS](pbs.md)** | `backup.home…` | LXC 103 `pbs` / lancelot |
+| **[Forgejo](forgejo.md)** | `git.home…` | LXC 105 `forge` / lancelot — depuis le 2026-12-13 |
+| **[Outline](outline.md)** | `wiki.home…` | LXC 105 `forge` / lancelot (avec `outline-db` et `outline-redis`) — depuis le 2026-12-13 |
 | **[Pulse](pulse.md)** | `pulse.home…` | LXC 106 `pulse` / galahad |
 | **[IPTV](iptv.md)** | `iptv.home…` | LXC 109 `iptv` / galahad — depuis le 2026-10-26 |
 | **[AdGuard secondaire](dns-failover.md)** | `dns-failover.home…` | LXC 100 `dns-failover` / galahad |
@@ -157,7 +157,7 @@ Les containers sur `proxy` qui doivent résoudre `*.home.gabin-simond.fr` (pour 
 | `proxy` | bridge | Services reverse-proxies par Traefik |
 | `socket` | bridge (internal) | Clients de socket-proxy (Traefik, Homepage, autoheal) |
 | `host` | host | AdGuard (Tailscale est sur l'host natif, pas Docker) |
-| `outline` | bridge | Outline avec sa base Postgres et son Redis |
+| `outline` | bridge | Outline avec sa base Postgres et son Redis — sur le LXC 105 `forge` depuis le 2026-12-13, plus sur penny |
 
 Pour les implications sécurité (ICC, surface d'attaque inter-containers), voir [hardening — réseaux Docker](../securite/hardening.md#réseaux-docker--isolation-et-icc).
 
@@ -179,17 +179,18 @@ Pour la liste détaillée des endpoints autorises/bloques et l'analyse de surfac
 | 102 | [`vault`](vaultwarden.md) | galahad | `192.168.1.32` | Vaultwarden |
 | 103 | [`pbs`](pbs.md) | lancelot | `192.168.1.33` | Proxmox Backup Server |
 | 104 | `entree` | galahad | `192.168.1.40` | [Point d'entrée](../architecture/reseau.mdx#le-point-dentrée-lxc-104) : Traefik, Authelia, CrowdSec et [ntfy](ntfy.md) (+ Funnel Tailscale `entree.tail8850a4.ts.net`). L'ID portait auparavant [`zomboid`](zomboid.md), détruit le 2026-11-01 |
-| 105 | `sucre` | lancelot | — | **Détruit** le 2026-11-03 (arrêté depuis le 2026-08-25, remplacé par Pulse Patrol) — voir [Bilan et arrêt](../projet/sucre.md#bilan-et-arrêt) |
+| 105 | `forge` | lancelot | `192.168.1.42` | [Forgejo](forgejo.md) + [Outline](outline.md) (Postgres, Redis), depuis le 2026-12-13. Ports 3000 et 3001 ouverts au seul point d'entrée (`.40`). L'ID portait auparavant `sucre`, détruit le 2026-11-03 (remplacé par Pulse Patrol) — voir [Bilan et arrêt](../projet/sucre.md#bilan-et-arrêt) |
 | 106 | [`pulse`](pulse.md) | galahad | `192.168.1.34` | Pulse (supervision Proxmox + Docker) |
 | 107 | [`waterline`](waterline.md) | galahad | DHCP | Serveur de test du mod Waterline |
 | 108 | [`ci-runner`](ci-runner.md) | lancelot | DHCP | Runner Forgejo Actions (aarch64) |
 | 109 | [`iptv`](iptv.md) | galahad | `192.168.1.37` | IPTVnator + passerelle Freebox → HLS (GPU passé au LXC) |
 | 110 | `securo` | lancelot | — | **Détruit** le 2026-11-03 : évaluation de Securo (agrégateur financier) abandonnée pour le moment |
 
-Les LXC `105` et `110` ont chacun une **sauvegarde finale protégée** sur PBS
-(`ct/105/2026-11-03T09:50:19Z`, `ct/110/2026-11-03T09:50:44Z`) : les relancer,
-c'est restaurer cette sauvegarde et reprendre leur déclaration Terraform dans
-l'historique de `homelab-config`.
+Les anciens LXC `105` (`sucre`) et `110` (`securo`) ont chacun une **sauvegarde
+finale protégée** sur PBS (`ct/105/2026-11-03T09:50:19Z`, `ct/110/2026-11-03T09:50:44Z`) :
+les relancer, c'est restaurer cette sauvegarde et reprendre leur déclaration Terraform
+dans l'historique de `homelab-config`. Pour `sucre`, l'ID 105 est désormais pris par
+`forge` : il faudrait le restaurer sous un autre ID.
 
 Note d'isolement : `vault` et `logs` sont sur des hosts différents (galahad vs lancelot) — si un node tombe, on ne perd pas simultanement les secrets ET les logs.
 

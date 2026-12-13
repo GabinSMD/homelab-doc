@@ -1,8 +1,12 @@
 # Forgejo maître : accès en urgence
 
-**Depuis le 2026-08-16**, Forgejo (`git.home.gabin-simond.fr`, conteneur sur penny)
-est la source de vérité du code. GitHub en est une **réplique en lecture seule**,
+**Depuis le 2026-08-16**, Forgejo (`git.home.gabin-simond.fr`) est la source de
+vérité du code. GitHub en est une **réplique en lecture seule**,
 alimentée par un miroir push.
+
+Forgejo a tourné en conteneur sur penny jusqu'au 2026-12-13 ; il vit depuis dans
+le LXC 105 `forge` sur lancelot (`192.168.1.42`), servi par le point d'entrée
+(LXC 104). Voir [la fiche Forgejo](../services/forgejo.md).
 
 Cette page existe pour un seul scénario : le homelab est à terre et il faut
 quand même travailler.
@@ -98,6 +102,8 @@ forment la phase 2, conditionnée à l'ajout de disque sur les nœuds.
 
 ## Sauvegarde
 
-Forgejo est couvert par `homelab_backup.sh` depuis le 2026-08-15
-(`/mnt/ssd/forgejo`). Le miroir GitHub **n'est pas une sauvegarde** : il ne
+Depuis le 2026-12-13, Forgejo est sauvegardé avec tout le LXC 105 par le job PBS
+`backup-lancelot-daily` (02:30, mode *stop*). Du 2026-08-15 à son départ de penny,
+il était couvert par `homelab_backup.sh` (`/mnt/ssd/forgejo`). Le miroir GitHub
+**n'est pas une sauvegarde** : il ne
 contient ni les tickets, ni les comptes, ni les jetons d'accès.

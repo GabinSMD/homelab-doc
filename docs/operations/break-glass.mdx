@@ -35,7 +35,6 @@ graph TB
         adguard1[AdGuard Home primaire]
         authelia[Authelia SSO]
         homepage[Homepage]
-        forgejo[Forgejo]
         ntfy[ntfy]
         autoheal[Autoheal]
         monitor[homelab_monitor.sh]
@@ -50,6 +49,7 @@ graph TB
     subgraph lancelot["lancelot (ZimaBoard — 192.168.1.19)"]
         proxmox2[Proxmox VE 9]
         lxc101[LXC 101 — logs<br/>Loki + Grafana<br/>192.168.1.31]
+        lxc105[LXC 105 — forge<br/>Forgejo + Outline<br/>192.168.1.42]
     end
 
     traefik --> lxc102
