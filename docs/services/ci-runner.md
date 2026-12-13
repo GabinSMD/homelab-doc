@@ -47,6 +47,16 @@ réglages de configuration, pas l'architecture.
 - **`has_actions` par dépôt** — ce n'est pas un réglage global. Un dépôt sans ce
   drapeau ne déclenche aucun workflow, silencieusement.
 
+## Quand Forgejo change de machine, redémarrer le runner
+
+:::warning[Constaté le 2026-12-13, au départ de Forgejo de penny vers le LXC 105]
+Le runner garde une connexion TCP ouverte vers Forgejo. Après le déménagement, il
+restait accroché à l'ancien chemin (le passthrough TLS de l'entrée vers penny) au
+lieu de joindre le nouveau Forgejo. Un redémarrage du service du runner a suffi
+à le rebrancher. À refaire à chaque changement d'adresse ou de route de
+`git.home`.
+:::
+
 ## Prévoir le cache
 
 Un build Docusaurus réinstalle plusieurs centaines de mégaoctets de dépendances à
