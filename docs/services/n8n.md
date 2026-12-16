@@ -1,13 +1,17 @@
-# n8n (essai)
+# n8n — automatisation
 
-:::info[En essai depuis le 2026-11-05]
-Outil d'automatisation à l'essai. À la fin de l'essai, soit il devient un vrai service (IaC, Alloy, SSO), soit il est retiré avec le guide [Retirer un service](../guides/retirer-service.md).
+:::info[En service depuis le 2026-12-16]
+Essai du 2026-11-05 au 2026-12-16 (LXC 112, plage d'essai), concluant : trois workflows sans
+aucun échec pendant six semaines. Au passage en service, le LXC a été renuméroté **110**
+(sauvegarde PBS puis restauration, même IP), déclaré dans l'IaC, et Alloy y envoie ses
+journaux dans Loki. Pas de SSO : l'OIDC de n8n est réservé à la licence payante, Authelia
+reste devant.
 :::
 
 | | |
 |---|---|
 | Accès | `https://n8n.home.gabin-simond.fr` (Authelia, puis le compte propriétaire de n8n) |
-| Où | LXC 112 `n8n` sur galahad, `192.168.1.39` |
+| Où | LXC 110 `n8n` sur galahad, `192.168.1.39` (IaC : `110-lxc-n8n.tf`) |
 | Version | 2.46.6, épinglée par empreinte (mise à jour par Renovate) |
 | Compose | `homelab-config/n8n/docker-compose.yml`, déployé dans `/opt/n8n` |
 | Sauvegarde | job nocturne `vzdump` de galahad (toutes les LXC) |
@@ -21,5 +25,5 @@ Premier usage prévu : **un résumé quotidien des notifications mineures**, pou
 - **Historique d'exécution purgé à 14 jours**, mémoire plafonnée à 1 Go, journaux Docker limités à 3 × 10 Mo.
 - **Accès à ntfy** : un compte ntfy dédié `n8n`, limité au sujet `homelab`, authentifié par jeton.
 
-## À ne pas oublier
-La **clé de chiffrement** de n8n (`/opt/n8n/data/config`) protège les identifiants enregistrés dans les workflows. Il faut la copier dans Vaultwarden : sans elle, une restauration rendrait ces identifiants illisibles.
+## Clé de chiffrement
+La **clé de chiffrement** de n8n (`/opt/n8n/data/config`) protège les identifiants enregistrés dans les workflows. Une copie est dans Vaultwarden (« n8n — clé de chiffrement (LXC 110) ») : sans elle, une restauration rendrait ces identifiants illisibles. Elle ne se tourne pas : la changer rendrait illisibles les identifiants déjà enregistrés.

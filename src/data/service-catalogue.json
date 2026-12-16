@@ -234,11 +234,11 @@
   {
     "id": "n8n",
     "name": "n8n",
-    "role": "Automatisation : résumé quotidien des notifications (essai)",
+    "role": "Automatisation : résumé quotidien des notifications, veille GitHub",
     "hosts": [
       "galahad"
     ],
-    "status": "test",
+    "status": "active",
     "href": "/services/n8n/"
   },
   {
