@@ -1,4 +1,21 @@
-# Paperclip (essai)
+# Paperclip — orchestration d'agents IA (retiré)
+
+:::warning[Retiré le 2026-12-16]
+En sommeil depuis le 2026-11-23 : le développement passe désormais par des sessions
+Claude Code Cloud, lancées et rangées par le pilote, qui livrent seules de l'issue à la PR.
+Paperclip ne servait plus et son bug d'authentification Claude n'est pas corrigé en amont.
+
+- Données conservées : sauvegarde PBS **protégée** de la VM 121
+  (`vm/121/2026-12-16T01:04:18Z`, VM arrêtée depuis le 23/11, donc complète) et les dumps
+  de `/mnt/ssd/backups/paperclip/` (02/11 et 17/11).
+- Retirés : VM 121 et son disque de 35 Go, pare-feu de la VM, stockage `penny-vm` et
+  export NFS de penny, route statique de penny vers `10.20.0.0/24`, route Traefik et
+  passage SNI du point d'entrée, sonde, synchro des issues et reprise automatique,
+  anciens volumes Docker de la première installation, secrets de l'inventaire de
+  rotation.
+
+La suite décrit le service tel qu'il était.
+:::
 
 :::info[Essai de deux semaines depuis le 2026-11-17]
 Paperclip revient pour un essai, **plus sur penny** : dans une VM dédiée de galahad
