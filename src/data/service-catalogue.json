@@ -278,12 +278,13 @@
   {
     "id": "paperclip",
     "name": "Paperclip",
-    "role": "Orchestration d’agents IA (essai, VM isolée)",
+    "role": "Orchestration d’agents IA, remplacée par les sessions Claude Code Cloud",
     "hosts": [
       "galahad"
     ],
     "href": "/services/paperclip/",
-    "status": "test"
+    "status": "retired",
+    "retiredAt": "2026-12-16"
   },
   {
     "id": "portainer",

@@ -57,6 +57,12 @@ CATALOGUE = pathlib.Path("src/data/service-catalogue.json")
 # chaque fichier est justifie. La fiche du service et les pages archivees
 # (`search_status: archive`) sont exclues d'office.
 AUTORISE_CATALOGUE = {
+    "paperclip": {
+        # Guide de retrait : cite le reseau Docker oublie par le retrait de 11/2026.
+        "docs/guides/retirer-service.md",
+        # Index des operations : la doctrine du Manager y est listee comme archive.
+        "docs/operations/index.md",
+    },
     "beszel": {
         # Guide de retrait : ses exemples sont les retraits de novembre 2026.
         "docs/guides/retirer-service.md",
