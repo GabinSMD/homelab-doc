@@ -99,7 +99,7 @@ traefik.http.middlewares.authelia.forwardAuth.address=http://authelia:9091/api/a
 | Méthode | Statut |
 |---|---|
 | TOTP | Activé (`issuer: Homelab`, period 30s, skew 1) |
-| WebAuthn FIDO2 | Activé — 2 YubiKeys enregistrees (`attachment: cross-platform`) |
+| WebAuthn FIDO2 | Activé : YubiKeys, téléphone (QR code) et Touch ID (`attachment` vide depuis le 23/12/2026 ; `cross-platform` masquait Touch ID). Second facteur seulement, le mot de passe reste demandé |
 
 Policy par defaut : `two_factor`.
 
