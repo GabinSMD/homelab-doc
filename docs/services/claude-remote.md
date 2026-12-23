@@ -97,7 +97,7 @@ Conséquence pratique : la règle des 4 h ne peut mordre que si le **service** e
 
 **Mode serveur, pas le flag `--remote-control`.** Le flag est limité par conception à **une session par process** : l'app affiche alors une session unique et figée. La sous-commande `claude remote-control` est un serveur persistant qui enregistre un environment et crée les sessions à la demande. C'est la différence entre « une conversation partagée » et « une machine où je peux lancer du travail ».
 
-**`--capacity 4`.** Le défaut amont est 32 sessions concurrentes — chacune étant un process `claude` complet, c'est intenable sur un Pi 4. Quatre laisse de la marge sans risquer l'OOM.
+**`--capacity 6`.** Le défaut amont est 32 sessions concurrentes : chacune étant un process `claude` complet, c'est intenable sur un Pi 4. La limite est passée de 4 à 6 le 2026-12-23, car des tâches planifiées occupent déjà une à deux places en permanence. Les bornes mémoire du service ne changent pas : si les sessions s'emballent, le noyau freine puis tue l'une d'elles, pas la machine. La valeur n'est lue qu'au lancement, et redémarrer le service ferme toutes les sessions en cours.
 
 **`--spawn same-dir`.** Le mode `worktree` isolerait chaque session dans un git worktree, mais exige un dépôt git : `/root` n'en est pas un. À reconsidérer si le `WorkingDirectory` bascule un jour vers un des deux repos — au prix de la dépendance au SSD.
 
@@ -151,7 +151,7 @@ Le superviseur ne surveille que le **serveur**. Or une session peut mourir alors
 | Log en boucle `exit rc=1 apres <30s` | binaire ou credentials KO | vérifier `/root/.claude/.credentials.json` |
 | Notif ntfy « abandonnée » | 5 échecs rapides | corriger la cause, puis restart |
 | Une relance sans cause apparente | coupure réseau > ~10 min : le serveur sort de lui-même | rien à faire, la boucle relance |
-| Impossible d'ouvrir une session de plus | capacité 4 atteinte | fermer une session depuis l'app, ou relever `CLAUDE_REMOTE_CAPACITY` |
+| Impossible d'ouvrir une session de plus | capacité 6 atteinte | fermer une session depuis l'app, ou relever `CLAUDE_REMOTE_CAPACITY` |
 | **Je reviens sur une session, elle ne répond plus** | voir « Les deux modes » ci-dessous | la notif ntfy tranche entre amont et local |
 | **Un « penny » de plus apparaît dans l'app** | le pointeur a été jeté au démarrage | `grep -a 'invalid schema, clearing' /var/lib/claude-remote/server-debug.log` ; puis supprimer l'appareil mort dans l'app |
 | **`Failed to authenticate: OAuth session expired and could not be refreshed`** | renouvellement du jeton non effectué, **pas** une vraie expiration | voir [Authentification](#auth-token-longue-duree) |
@@ -231,4 +231,4 @@ Nommer les sessions (`-n`/`--name`, ou `/rename` depuis l'app) rend ce sélecteu
 
 ## Posture de sécurité
 
-Ce service expose penny comme **appareil root permanent, pilotable depuis le compte Anthropic** — jusqu'à 4 sessions simultanées. Conséquence directe : la 2FA de ce compte devient un contrôle de sécurité du homelab, au même niveau que la clé SSH. Le mode de permissions reste celui de `~/.claude/settings.json` (`auto`) — les validations sensibles remontent dans l'app.
+Ce service expose penny comme **appareil root permanent, pilotable depuis le compte Anthropic** — jusqu'à 6 sessions simultanées. Conséquence directe : la 2FA de ce compte devient un contrôle de sécurité du homelab, au même niveau que la clé SSH. Le mode de permissions reste celui de `~/.claude/settings.json` (`auto`) — les validations sensibles remontent dans l'app.
