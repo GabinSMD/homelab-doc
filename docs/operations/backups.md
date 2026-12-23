@@ -62,16 +62,52 @@ Voir [comptes.md](../securite/comptes.md) pour la convention complète.
 | `gabins@pbs` | Admin sur `/` | Break-glass si Authelia down |
 | `svc-pve-backup@pbs!pve` | DatastorePowerUser sur `/datastore/main` | Jobs backup PVE Datacenter |
 
-### Backup des LXC via PBS
+### Backup des LXC et des VM via PBS
 
-Les deux nodes PVE (galahad + lancelot) envoient leurs LXC directement au PBS via l'API native. Plus besoin de vzdump-daily.sh + rsync + pull vers penny.
+Les deux nodes PVE (galahad + lancelot) envoient leurs LXC et leurs VM directement au PBS via l'API native. Plus besoin de vzdump-daily.sh + rsync + pull vers penny.
 
-| LXC | Contenu | Node PVE | Criticite |
+| Invité | Contenu | Node PVE | Criticite |
 |---|---|---|---|
 | 100 (dns-failover) | AdGuard secondaire | galahad | Moyenne |
 | 101 (logs) | Loki + Grafana | lancelot | Faible |
 | 102 (vault) | Vaultwarden | galahad | **Critique** |
 | 103 (pbs) | PBS lui-même | lancelot | Moyenne (reconstructible) |
+| 104 (entree) | Entrée `*.home` et Authelia | galahad | **Critique** |
+| 105 (forge) | Forgejo | lancelot | Haute |
+| 106 (pulse) | Supervision Pulse | galahad | Faible |
+| 107 (waterline) | Serveur de jeu | galahad | Faible |
+| 108 (ci-runner) | Runner CI | lancelot | Faible (reconstructible) |
+| 109 (iptv) | IPTV | galahad | Faible |
+| 110 (n8n) | n8n | galahad | Moyenne |
+| 113 (hermes) | Hermes | galahad | Faible |
+| VM 120 (dentisync) | Environnement de démonstration DentiSync | galahad | Moyenne |
+
+#### Les jobs vzdump
+
+Relevé le 2026-12-23 (`/etc/pve/jobs.cfg`) :
+
+| Job | Invités | Heure | Mode | Destination |
+|---|---|---|---|---|
+| `backup-galahad-daily` | tout galahad sauf 104 et 120 | 02:00 | `stop` | PBS |
+| `backup-entree-daily` | 104 | 02:10 | `suspend` | PBS |
+| `backup-dentisync-daily` | VM 120 | 02:20 | `snapshot` | PBS |
+| `backup-lancelot-daily` | tout lancelot sauf 103 | 02:30 | `stop` | PBS |
+| `backup-pbs-to-local` | 103 | 03:15 | `suspend` | stockage `local` de lancelot |
+
+Une exclusion d'un job `stop` ne veut donc pas dire « pas de sauvegarde » : 104, 120 et
+103 ont leur propre job, parce qu'un arrêt couperait un service en ligne (ou, pour PBS,
+le datastore lui-même).
+
+**VM 120, sauvegardée depuis le 2026-12-23.** Elle avait été exclue à sa création, en
+novembre, comme environnement jetable. Mais c'est le seul environnement de l'application :
+un déploiement réinstalle le code, pas les comptes ni les données créés depuis. Le mode
+`snapshot` fonctionne ici, contrairement aux LXC, parce que c'est QEMU qui fige le disque
+et non le stockage. Première sauvegarde : 53 s, vérifiée par PBS sans erreur, sans coupure
+constatée de la démo.
+
+`backup-coverage-check` signale chaque matin tout invité sans sauvegarde récente. Jusqu'au
+2026-12-23 il ne lisait que les LXC : une VM oubliée ne remontait jamais. Il lit
+maintenant les deux.
 
 #### Rétention côté PBS
 
