@@ -255,6 +255,7 @@ Units : `homelab-config/system/systemd/*.{service,timer}` — penser à
 | CrowdSec (enrôlement des bouncers, cache des décisions) | `docker_crowdsec-data` | `crowdsec` | Moyenne |
 | Certificats Let's Encrypt (`acme.json`) | `config_traefik-certs` | `traefik-certs` | Haute |
 | AdGuard (baux DHCP, cache des filtres) | `config_adguard-data` | `adguard-runtime` | Faible |
+| Souhaits (SQLite, à restaurer depuis `souhaits-backup.db`) | `config_souhaits-data` | `souhaits` | Haute |
 
 La liste fait foi dans `VOLUMES=` de `scripts/homelab_backup.sh`. Le répertoire de
 staging porte l'étiquette, pas le nom du volume. Corrigé le 2026-11-04 : ce tableau
