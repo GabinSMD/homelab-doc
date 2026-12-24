@@ -824,7 +824,7 @@ restic restore latest --target /tmp/restore --include "/mnt/ssd/.restic-staging"
 # Injecter les donnees dans les volumes Docker.
 # Paires volume:etiquette, recopiees de VOLUMES= dans scripts/homelab_backup.sh
 # (l'etiquette est le nom du repertoire de staging, PAS le nom du volume).
-grep -A8 '^VOLUMES=(' /mnt/ssd/config/scripts/homelab_backup.sh   # verifier avant
+grep -A12 '^VOLUMES=(' /mnt/ssd/config/scripts/homelab_backup.sh   # verifier avant
 for entry in docker_crowdsec-data:crowdsec \
              config_traefik-certs:traefik-certs \
              config_adguard-data:adguard-runtime \
@@ -841,7 +841,8 @@ done
 # souhaits (SQLite en WAL) : repartir de la copie coherente faite avant la
 # sauvegarde, et retirer les -wal/-shm copies a chaud. Conteneur ARRETE.
 docker run --rm -v config_souhaits-data:/data alpine sh -c \
-    "cp -p /data/souhaits-backup.db /data/souhaits.db && rm -f /data/souhaits.db-wal /data/souhaits.db-shm"
+    "cp -p /data/souhaits-backup.db /data/souhaits.db && rm -f /data/souhaits.db-wal /data/souhaits.db-shm" \
+    || echo "ATTENTION : souhaits-backup.db absent, base issue de la copie a chaud"
 
 rm -rf /tmp/restore
 ```
