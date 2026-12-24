@@ -827,7 +827,8 @@ restic restore latest --target /tmp/restore --include "/mnt/ssd/.restic-staging"
 grep -A8 '^VOLUMES=(' /mnt/ssd/config/scripts/homelab_backup.sh   # verifier avant
 for entry in docker_crowdsec-data:crowdsec \
              config_traefik-certs:traefik-certs \
-             config_adguard-data:adguard-runtime; do
+             config_adguard-data:adguard-runtime \
+             config_souhaits-data:souhaits; do
     vol="${entry%%:*}"; label="${entry##*:}"
     docker volume create "$vol" 2>/dev/null
     docker run --rm \
@@ -836,6 +837,11 @@ for entry in docker_crowdsec-data:crowdsec \
         alpine sh -c "cp -a /source/. /data/"
     echo "Restored: $vol (depuis $label)"
 done
+
+# souhaits (SQLite en WAL) : repartir de la copie coherente faite avant la
+# sauvegarde, et retirer les -wal/-shm copies a chaud. Conteneur ARRETE.
+docker run --rm -v config_souhaits-data:/data alpine sh -c \
+    "cp -p /data/souhaits-backup.db /data/souhaits.db && rm -f /data/souhaits.db-wal /data/souhaits.db-shm"
 
 rm -rf /tmp/restore
 ```
